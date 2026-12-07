@@ -1,0 +1,11 @@
+CETAKIN UPDATE — 24 OKTOBER 2026
+================================
+Isi ZIP ini adalah website yang telah ditambahkan 12 aplikasi baru dan backend Apps Script terbaru dari file Kode.gs yang Anda unggah.
+
+PENTING — DEPLOY
+1. Upload/replace index.html, script.js, style.css, dan folder assets ke repo GitHub Pages CETAKIN. File GoogleAppsScript.gs, README, serta file .txt tidak perlu diupload ke GitHub.
+2. Di project Apps Script yang aktif pada Google Sheet CETAKIN, ganti isi Kode.gs dengan kode dari GoogleAppsScript.gs dalam ZIP ini. Kode ini mempertahankan desain nota PDF terbaru dan logo Drive.
+3. Deploy > Manage deployments > Edit > New version > Deploy. Pastikan endpoint /exec pada script.js tetap sama dengan deployment milik Anda.
+4. Jalankan uji order produk baru dan pastikan muncul di Sheet. Persetujuan LUNAS dan pengiriman nota PDF tetap dilakukan secara manual.
+
+Catatan: Melakukan update website saja TANPA redeploy Apps Script akan membuat produk baru ditolak backend. Jangan jalankan setupCetakin ulang jika tidak diperlukan; setup ini me-reset tampilan Ringkasan. Pastikan Anda berwenang menjual akses dan bahwa jenis sharing/private sesuai persyaratan penyedia aplikasi.

@@ -1,0 +1,9 @@
+CETAKIN v2.4 — Tambahan 4 pricelist cetak
+
+Upload seluruh isi ZIP ke GitHub, termasuk folder assets, print-prices.js, dan assets/print-prices.json.
+Tidak perlu memperbarui deployment Apps Script jika sudah memakai versi v2.3. Checkout aplikasi digital tetap seperti sebelumnya.
+Pemesanan produk cetak melalui WhatsApp karena spesifikasi dan harga final harus disetujui admin.
+
+Untuk menambahkan pricelist berikutnya, perbarui data di assets/print-prices.json dan komponen terkait pada index.html serta print-prices.js.
+
+PERHATIAN: harga di website sama dengan pricelist yang diunggah dan belum otomatis mencakup keuntungan CETAKIN. Biaya potong dan laminasi mengacu pada biaya per pesanan sesuai interpretasi tabel, bukan biaya per lembar. Konfirmasikan harga dengan supplier sebelum menerima pembayaran.

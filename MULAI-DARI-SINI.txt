@@ -1,0 +1,45 @@
+CETAKIN — SISTEM ORDER > QRIS MANUAL > REVENUE > NOTA PDF
+========================================================
+TANPA API SHOPEEPAY DAN TANPA PAYMENT GATEWAY
+
+FITUR
+• Customer memilih produk digital di cetakin.store, mengisi nama & WA, lalu checkout.
+• Browser mengirim data ke Google Sheets melalui Web App Apps Script dan membuka WhatsApp bisnis.
+• Admin mengirim QRIS ShopeePay Statis atau Dinamis sesuai nominal order.
+• Admin memverifikasi pembayaran langsung pada aplikasi ShopeePay Merchant, bukan lewat screenshot customer.
+• Admin menambahkan referensi transaksi (jika tersedia), kemudian mengubah status Sheet jadi LUNAS.
+• Trigger Apps Script membuat nota PDF di Google Drive privat dan menempel URL nota di kolom H.
+• Tab Ringkasan menghitung total omzet hanya untuk status LUNAS dan omzet bulanan berdasar tanggal pelunasan.
+• Untuk cetakan harga custom / order via WhatsApp, admin bisa tambah pesanan lewat menu CETAKIN > Tambah order cetak/custom.
+
+PERSIAPAN (DILAKUKAN SEKALI)
+1. Buat Google Sheet kosong bernama 'CETAKIN Penjualan'.
+2. Ekstensi > Apps Script. Tempel SELURUH isi GoogleAppsScript.gs, simpan.
+3. Jalankan fungsi setupCetakin sekali dan setujui izin Google. Refresh Sheet.
+4. Apps Script > Deploy > New deployment > Web app > Execute as: Me > Who has access: Anyone > Deploy.
+5. Salin Web app URL yang berakhir /exec.
+6. Di script.js ubah: const CETAKIN_ORDER_ENDPOINT = ''; menjadi URL yang kamu dapatkan.
+7. Upload index.html, script.js, style.css dan folder assets/ ke repository GitHub Pages.
+   Jangan upload GoogleAppsScript.gs ke GitHub Pages (tidak dibutuhkan browser).
+8. Tes checkout nominal kecil; BUKA SHEETS DAN PASTIKAN ID ORDER MASUK sebelum menerima pembayaran.
+
+CARA ORDER SAMPAI KELUAR NOTA
+1. Customer checkout dan mengirim pesan order via WhatsApp.
+2. Cek ID order di tab Pesanan (G = MENUNGGU); jika tidak ada, catat via menu tambah order manual.
+3. Buat QRIS Dinamis di aplikasi ShopeePay sesuai nominal, atau kirim QRIS Statis dan instruksi nominal.
+4. Setelah customer membayar, buka RIWAYAT PEMBAYARAN ShopeePay Merchant. Pastikan nominal, tanggal dan referensi cocok, juga pastikan tidak mengklaim pembayaran sama untuk dua order.
+5. Masukkan referensi pembayaran (jika tersedia) di kolom K, lalu ubah G menjadi LUNAS.
+6. Apps Script otomatis mengisi L = tanggal lunas, membuat PDF nota di folder Drive 'CETAKIN NOTA PDF' dan menyimpan URL di H.
+7. Buka link H, download PDF, kirim ke customer melalui WA secara MANUAL.
+8. Tab Ringkasan langsung menunjukkan revenue. Status BATAL tidak dihitung.
+9. Jika pembuatan PDF gagal, pilih baris lunas lalu menu CETAKIN > Buat ulang nota baris terpilih.
+
+CATATAN PENTING
+• Ini bukan konfirmasi pembayaran otomatis. Status LUNAS hanya kamu yang boleh ubah, setelah memeriksa transaksi.
+• GitHub Pages statis dan Apps Script Web App lintas-domain memakai fetch no-cors. Browser tidak bisa memastikan request berhasil diproses, sehingga CEK SHEETS sebelum melayani.
+• URL Apps Script dapat menerima kiriman spam; gunakan untuk skala kecil dan pantau Sheet. Jangan menyimpan rahasia pembayaran di HTML/JS.
+• Secara bawaan, nota PDF privat di Drive dan dikirim manual oleh admin, BUKAN langsung terkirim ke WhatsApp pelanggan.
+• Tidak ada biaya integrasi payment gateway pada rancangan ini; biaya QRIS merchant menurut ketentuan ShopeePay masih mungkin berlaku.
+• Untuk order custom, angka harga ditetapkan admin. Untuk produk digital, harga di script.js dan PRICE di GoogleAppsScript.gs harus selalu sinkron.
+• Jangan membagikan Sheet atau folder Drive ke publik. Jangan upload file Apps Script ke web.
+• Nomor WhatsApp bisnis: +62 851-9607-1937.

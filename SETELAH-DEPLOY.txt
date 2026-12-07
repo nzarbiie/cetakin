@@ -1,0 +1,14 @@
+CETAKIN — KONEKSI APPS SCRIPT
+
+URL Web App sudah diisi dalam script.js.
+
+1. Upload semua isi folder ZIP ini (bukan folder induknya) ke repository GitHub Pages CETAKIN.
+2. Pastikan file index.html, script.js, style.css ada di root repository, bersama folder assets.
+3. Tunggu GitHub Pages mempublikasikan versi baru, lalu buka website dan lakukan order percobaan.
+4. Setelah tombol checkout menyiapkan WhatsApp, buka spreadsheet CETAKIN dan periksa tab Pesanan untuk memastikan order benar-benar masuk. Browser menggunakan mode no-cors, jadi pesan di browser TIDAK menjamin penyimpanan sukses.
+5. Cek uang masuk pada aplikasi ShopeePay Merchant. Hanya ubah kolom G ke LUNAS setelah yakin uang benar-benar masuk.
+6. Apps Script on-edit akan mengisi link nota PDF pada kolom H; tab Ringkasan menghitung revenue dari status LUNAS.
+7. Jika order tidak masuk: periksa URL Web App, akses deployment Anyone, dan tab Eksekusi Apps Script untuk melihat error.
+8. Jangan membagikan akses edit Google Sheet kepada pelanggan, dan jangan meletakkan kunci rahasia dalam website publik.
+
+CATATAN: QRIS masih dikirim manual lewat WhatsApp. Tidak ada verifikasi otomatis ShopeePay.
