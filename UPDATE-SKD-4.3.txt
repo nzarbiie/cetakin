@@ -1,0 +1,16 @@
+CETAKIN VOL 4.3 - SKD Paket 01 & 02
+
+PERBAIKAN PENTING
+Backend Apps Script sebelumnya hanya mengenal paket-02.
+BankKunci_Paket_01_02.gs / .txt disediakan terpisah dari ZIP web.
+
+1. Buka spreadsheet rekap SKD yang lama > Ekstensi > Apps Script.
+2. Klik BankKunci.gs, Ctrl+A, lalu ganti semua isinya dengan isi file BankKunci_Paket_01_02.gs (atau .txt). Simpan. Jangan ubah Kode.gs.
+3. Terapkan > Kelola deployment > pilih deployment Web App yang aktif > Edit (ikon pensil) > Versi baru > Terapkan. Jangan buat deployment baru. Pastikan URL /exec tetap sama, jalankan sebagai pemilik, akses siapa saja sesuai konfigurasi awal.
+4. Ekstrak ZIP website. Upload isi ZIP ke root repo GitHub seperti biasa. Jangan upload file BankKunci terpisah ke repo.
+5. Buka web dari origin yang sama dengan sesi lama (alamat + port sama jika Live Server). Pilih Paket 01 > Lihat hasil tersimpan > Kirim ulang hasil. Jangan hapus data browser sebelum hasil masuk.
+6. Cek tab Rekap SKD: paket-01, status SELESAI, nilai TWK/TIU/TKP/Total.
+
+Kunci paket 02 dipertahankan sesuai bank soal website. Paket 03 masih nonaktif.
+URL endpoint, session storage keys, struktur payload, dan tampilan utama tidak diubah.
+Pengujian lokal tidak mengubah spreadsheet asli.

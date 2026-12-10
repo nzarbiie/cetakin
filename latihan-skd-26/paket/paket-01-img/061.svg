@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg
+  PUBLIC '-//W3C//DTD SVG 1.0//EN'
+  'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
+<svg width="455" height="145" preserveAspectRatio="xMinYMin meet" viewBox="0 0 455 145" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<title>...</title>
+	<desc>...</desc>
+	<clipPath id="clip">
+		<rect x="0" y="0" width="455" height="145"/>
+	</clipPath>
+	<g id="group" transform="scale(1,-1) translate(0,-145)" style="clip-path: url(#clip)">
+		<g transform="">
+			<rect x="90.5" y="83.5" width="57.0" height="57.0" style="stroke: rgb(36%,41%,45%); stroke-linecap: butt; stroke-width: 0.85; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<polygon points="112 98, 126 98, 126 113, 133 113, 119 128, 105 113, 112 113" style="stroke: rgb(9%,13%,18%); stroke-linecap: butt; stroke-width: 1.5; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<circle cx="140" cy="133" r="3" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(9%,13%,18%); fill-rule: evenodd;"/>
+			<rect x="162.5" y="83.5" width="57.0" height="57.0" style="stroke: rgb(36%,41%,45%); stroke-linecap: butt; stroke-width: 0.85; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<polygon points="198 126, 184 126, 184 111, 177 111, 191 96, 205 111, 198 111" style="stroke: rgb(9%,13%,18%); stroke-linecap: butt; stroke-width: 1.5; fill: rgb(9%,13%,18%); fill-rule: evenodd;"/>
+			<circle cx="212" cy="91" r="3" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(9%,13%,18%); fill-rule: evenodd;"/>
+			<text x="223.0009765625" y="108" style="font-family: DejaVu-Bold; font-size: 10px;fill: rgb(9%,20%,31%); stroke:none;" transform="translate(0,216) scale(1,-1)">::</text>
+			<rect x="234.5" y="83.5" width="57.0" height="57.0" style="stroke: rgb(36%,41%,45%); stroke-linecap: butt; stroke-width: 0.85; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<polygon points="277 105, 277 119, 262 119, 262 126, 247 112, 262 98, 262 105" style="stroke: rgb(9%,13%,18%); stroke-linecap: butt; stroke-width: 1.5; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<circle cx="242" cy="133" r="3" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(9%,13%,18%); fill-rule: evenodd;"/>
+			<rect x="306.5" y="83.5" width="57.0" height="57.0" style="stroke: rgb(36%,41%,45%); stroke-linecap: butt; stroke-width: 0.85; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<text x="328.0390625" y="105" style="font-family: DejaVu-Bold; font-size: 24px;fill: rgb(9%,20%,31%); stroke:none;" transform="translate(0,210) scale(1,-1)">?</text>
+			<rect x="38.5" y="7.5" width="57.0" height="57.0" style="stroke: rgb(36%,41%,45%); stroke-linecap: butt; stroke-width: 0.85; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<polygon points="60 22, 74 22, 74 37, 81 37, 67 52, 53 37, 60 37" style="stroke: rgb(9%,13%,18%); stroke-linecap: butt; stroke-width: 1.5; fill: rgb(9%,13%,18%); fill-rule: evenodd;"/>
+			<circle cx="88" cy="57" r="3" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(9%,13%,18%); fill-rule: evenodd;"/>
+			<text x="63.517333984375" y="1" style="font-family: DejaVu-Bold; font-size: 9px;fill: rgb(9%,20%,31%); stroke:none;" transform="translate(0,2) scale(1,-1)">A</text>
+			<rect x="118.5" y="7.5" width="57.0" height="57.0" style="stroke: rgb(36%,41%,45%); stroke-linecap: butt; stroke-width: 0.85; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<polygon points="133 43, 133 29, 148 29, 148 22, 163 36, 148 50, 148 43" style="stroke: rgb(9%,13%,18%); stroke-linecap: butt; stroke-width: 1.5; fill: rgb(9%,13%,18%); fill-rule: evenodd;"/>
+			<circle cx="168" cy="57" r="3" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(9%,13%,18%); fill-rule: evenodd;"/>
+			<text x="143.570068359375" y="1" style="font-family: DejaVu-Bold; font-size: 9px;fill: rgb(9%,20%,31%); stroke:none;" transform="translate(0,2) scale(1,-1)">B</text>
+			<rect x="198.5" y="7.5" width="57.0" height="57.0" style="stroke: rgb(36%,41%,45%); stroke-linecap: butt; stroke-width: 0.85; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<polygon points="213 43, 213 29, 228 29, 228 22, 243 36, 228 50, 228 43" style="stroke: rgb(9%,13%,18%); stroke-linecap: butt; stroke-width: 1.5; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<circle cx="248" cy="57" r="3" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(9%,13%,18%); fill-rule: evenodd;"/>
+			<text x="223.697509765625" y="1" style="font-family: DejaVu-Bold; font-size: 9px;fill: rgb(9%,20%,31%); stroke:none;" transform="translate(0,2) scale(1,-1)">C</text>
+			<rect x="278.5" y="7.5" width="57.0" height="57.0" style="stroke: rgb(36%,41%,45%); stroke-linecap: butt; stroke-width: 0.85; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<polygon points="293 43, 293 29, 308 29, 308 22, 323 36, 308 50, 308 43" style="stroke: rgb(9%,13%,18%); stroke-linecap: butt; stroke-width: 1.5; fill: rgb(9%,13%,18%); fill-rule: evenodd;"/>
+			<circle cx="286" cy="15" r="3" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(9%,13%,18%); fill-rule: evenodd;"/>
+			<text x="303.2646484375" y="1" style="font-family: DejaVu-Bold; font-size: 9px;fill: rgb(9%,20%,31%); stroke:none;" transform="translate(0,2) scale(1,-1)">D</text>
+			<rect x="358.5" y="7.5" width="57.0" height="57.0" style="stroke: rgb(36%,41%,45%); stroke-linecap: butt; stroke-width: 0.85; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<polygon points="394 50, 380 50, 380 35, 373 35, 387 20, 401 35, 394 35" style="stroke: rgb(9%,13%,18%); stroke-linecap: butt; stroke-width: 1.5; fill: rgb(9%,13%,18%); fill-rule: evenodd;"/>
+			<circle cx="408" cy="57" r="3" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(9%,13%,18%); fill-rule: evenodd;"/>
+			<text x="383.926025390625" y="1" style="font-family: DejaVu-Bold; font-size: 9px;fill: rgb(9%,20%,31%); stroke:none;" transform="translate(0,2) scale(1,-1)">E</text>
+		</g>
+	</g>
+</svg>
