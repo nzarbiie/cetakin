@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="Atlas Team Workspace untuk work order, portofolio, dan dokumentasi kerja sama Nazzar Arobbi dan Silvi Qotrun Nada.">
+  <title>Atlas Team Workspace</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand-lockup">
+        <div class="brand-mark">AT</div>
+        <div>
+          <div class="brand-name">ATLAS</div>
+          <div class="brand-subtitle">TEAM WORKSPACE</div>
+        </div>
+      </div>
+
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="main-nav" aria-label="Navigasi utama">
+        <button class="nav-item active" data-page="overview"><span class="nav-icon">◫</span><span>Overview</span></button>
+        <button class="nav-item" data-page="orders"><span class="nav-icon">▤</span><span>Work Orders</span><span class="nav-count" id="nav-order-count">0</span></button>
+        <button class="nav-item" data-page="portfolio"><span class="nav-icon">▧</span><span>Portfolio</span></button>
+        <button class="nav-item" data-page="timeline"><span class="nav-icon">◷</span><span>Timeline</span></button>
+        <button class="nav-item" data-page="partnerships"><span class="nav-icon">⇄</span><span>Kerja Sama</span><span class="nav-count" id="nav-partner-count">28</span></button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="team-mini-card">
+          <div class="team-mini-heading">MULTIDISCIPLINARY TEAM</div>
+          <div class="mini-person"><span class="avatar avatar-blue"><img src="assets/nazzar.webp" alt="Foto Nazzar Arobbi"></span><span>Nazzar Arobbi</span></div>
+          <div class="mini-person"><span class="avatar avatar-violet"><img src="assets/silvi.webp" alt="Foto Silvi Qotrun Nada"></span><span>Silvi Qotrun Nada</span></div>
+        </div>
+        <div class="sidebar-footnote">One workspace. Every work documented.</div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu icon-button" id="mobile-menu" aria-label="Buka menu">☰</button>
+          <div>
+            <div class="eyebrow" id="page-eyebrow">TEAM OVERVIEW</div>
+            <h1 id="page-title">Good work starts with a clear brief.</h1>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span class="connection-status" id="connection-status"><span class="status-dot"></span> Menghubungkan...</span>
+          <button class="button button-quiet" id="admin-button">Masuk Admin</button>
+          <button class="button button-primary" id="new-wo-button"><span class="button-plus">＋</span> Buat WO</button>
+        </div>
+      </header>
+
+      <section class="content-area" id="content-area">
+        <div class="loading-panel" id="loading-panel">
+          <div class="loader"></div>
+          <p>Menyiapkan workspace...</p>
+        </div>
+      </section>
+
+      <footer class="app-footer">
+        <span>ATLAS TEAM WORKSPACE <span class="footer-separator">/</span> WORK & PARTNERSHIP RECORDS</span>
+        <span>Built for Nazzar & Silvi</span>
+      </footer>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="modal-backdrop" aria-hidden="true">
+    <section class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-header">
+        <div>
+          <div class="eyebrow" id="modal-eyebrow">NEW REQUEST</div>
+          <h2 id="modal-title">Buat Work Order</h2>
+        </div>
+        <button class="icon-button close-modal" id="close-modal" aria-label="Tutup">×</button>
+      </div>
+      <div id="modal-content"></div>
+    </section>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
