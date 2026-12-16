@@ -3,19 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101827">
-  <meta name="description" content="Atlas Team Workspace untuk work order, portofolio, dan dokumentasi kerja sama Nazzar Arobbi dan Silvi Qotrun Nada.">
-  <title>Atlas Team Workspace</title>
+  <meta name="theme-color" content="#111827">
+  <meta name="description" content="Working Space — ruang kerja untuk mengelola proyek, Work Order, portofolio, klien, dan kolaborasi.">
+  <title>Working Space — Work Management</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
       <div class="brand-lockup">
-        <div class="brand-mark">AT</div>
+        <div class="brand-mark" aria-hidden="true">W</div>
         <div>
-          <div class="brand-name">ATLAS</div>
-          <div class="brand-subtitle">TEAM WORKSPACE</div>
+          <div class="brand-name">WORKING SPACE</div>
+          <div class="brand-subtitle">WORK MANAGEMENT</div>
         </div>
       </div>
 
@@ -23,14 +23,15 @@
       <nav class="main-nav" aria-label="Navigasi utama">
         <button class="nav-item active" data-page="overview"><span class="nav-icon">◫</span><span>Overview</span></button>
         <button class="nav-item" data-page="orders"><span class="nav-icon">▤</span><span>Work Orders</span><span class="nav-count" id="nav-order-count">0</span></button>
-        <button class="nav-item" data-page="portfolio"><span class="nav-icon">▧</span><span>Portfolio</span></button>
+        <button class="nav-item" data-page="portfolio-nazzar"><span class="nav-icon">▧</span><span>Nazzar Arobbi</span></button>
+        <button class="nav-item" data-page="portfolio-silvi"><span class="nav-icon">▧</span><span>Silvi Qotrun Nada</span></button>
         <button class="nav-item" data-page="timeline"><span class="nav-icon">◷</span><span>Timeline</span></button>
-        <button class="nav-item" data-page="partnerships"><span class="nav-icon">⇄</span><span>Kerja Sama</span><span class="nav-count" id="nav-partner-count">28</span></button>
+        <button class="nav-item" data-page="partnerships"><span class="nav-icon">⇄</span><span>Klien &amp; Kerja Sama</span><span class="nav-count" id="nav-partner-count">28</span></button>
       </nav>
 
       <div class="sidebar-bottom">
         <div class="team-mini-card">
-          <div class="team-mini-heading">MULTIDISCIPLINARY TEAM</div>
+          <div class="team-mini-heading">CORE TEAM</div>
           <div class="mini-person"><span class="avatar avatar-blue"><img src="assets/nazzar.webp" alt="Foto Nazzar Arobbi"></span><span>Nazzar Arobbi</span></div>
           <div class="mini-person"><span class="avatar avatar-violet"><img src="assets/silvi.webp" alt="Foto Silvi Qotrun Nada"></span><span>Silvi Qotrun Nada</span></div>
         </div>
@@ -43,12 +44,12 @@
         <div class="topbar-left">
           <button class="mobile-menu icon-button" id="mobile-menu" aria-label="Buka menu">☰</button>
           <div>
-            <div class="eyebrow" id="page-eyebrow">TEAM OVERVIEW</div>
-            <h1 id="page-title">Good work starts with a clear brief.</h1>
+            <div class="eyebrow" id="page-eyebrow">WORKSPACE OVERVIEW</div>
+            <h1 id="page-title">Semua pekerjaan, satu ruang kerja.</h1>
           </div>
         </div>
         <div class="topbar-actions">
-          <span class="connection-status" id="connection-status"><span class="status-dot"></span> Menghubungkan...</span>
+          <span class="connection-status" id="connection-status" title="Menghubungkan..." aria-label="Menghubungkan..."><span class="status-dot" aria-hidden="true"></span></span>
           <button class="button button-quiet" id="admin-button">Masuk Admin</button>
           <button class="button button-primary" id="new-wo-button"><span class="button-plus">＋</span> Buat WO</button>
         </div>
@@ -62,8 +63,8 @@
       </section>
 
       <footer class="app-footer">
-        <span>ATLAS TEAM WORKSPACE <span class="footer-separator">/</span> WORK & PARTNERSHIP RECORDS</span>
-        <span>Built for Nazzar & Silvi</span>
+        <span>WORKING SPACE <span class="footer-separator">/</span> WORK &amp; CLIENT RECORDS</span>
+        <span>One place for every project.</span>
       </footer>
     </main>
   </div>

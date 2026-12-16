@@ -1,5 +1,5 @@
 /**
- * ATLAS TEAM WORKSPACE — Google Sheets backend
+ * WORKING SPACE — Google Sheets backend
  *
  * Run setup() once from the Apps Script editor before deploying as a Web App.
  * The script creates a Google Spreadsheet and stores its ID in Script Properties.
@@ -7,7 +7,10 @@
 
 const APP_CONFIG = {
   spreadsheetProperty: 'SPREADSHEET_ID',
-  pinProperty: 'ADMIN_PIN',
+  adminPasswordProperties: {
+    'Nazzar Arobbi': 'ADMIN_PASSWORD_HASH_NAZZAR',
+    'Silvi Qotrun Nada': 'ADMIN_PASSWORD_HASH_SILVI'
+  },
   ordersSheet: 'Work Orders',
   activitySheet: 'Activity Log',
   partnershipsSheet: 'Partnerships',
@@ -22,7 +25,7 @@ const ORDER_HEADERS = [
   'id', 'createdAt', 'requester', 'requesterTeam', 'title', 'category',
   'description', 'assignee', 'priority', 'deadline', 'referenceUrl',
   'outputUrl', 'status', 'updatedAt', 'startedAt', 'submittedValidationAt',
-  'completedAt', 'validationNote'
+  'completedAt', 'validationNote', 'clientName'
 ];
 
 const ACTIVITY_HEADERS = [
@@ -73,8 +76,8 @@ const INITIAL_PARTNERSHIPS = [
 ];
 
 /**
- * One-time setup. Run this manually and authorize the requested Google access.
- * The spreadsheet URL and generated admin PIN are printed in the execution log.
+ * Run this after installing the script. Existing spreadsheet data is preserved.
+ * Separate admin passwords are generated only when they have not been configured.
  */
 function setup() {
   const props = PropertiesService.getScriptProperties();
@@ -84,12 +87,12 @@ function setup() {
   if (spreadsheetId) {
     spreadsheet = SpreadsheetApp.openById(spreadsheetId);
   } else {
-    spreadsheet = SpreadsheetApp.create('Atlas Team Workspace Database');
+    spreadsheet = SpreadsheetApp.create('Working Space Database');
     spreadsheetId = spreadsheet.getId();
     props.setProperty(APP_CONFIG.spreadsheetProperty, spreadsheetId);
   }
 
-  spreadsheet.rename('Atlas Team Workspace Database');
+  spreadsheet.rename('Working Space Database');
   const orders = ensureSheet_(spreadsheet, APP_CONFIG.ordersSheet, ORDER_HEADERS);
   const activity = ensureSheet_(spreadsheet, APP_CONFIG.activitySheet, ACTIVITY_HEADERS);
   const partnerships = ensureSheet_(spreadsheet, APP_CONFIG.partnershipsSheet, PARTNERSHIP_HEADERS);
@@ -102,23 +105,20 @@ function setup() {
   const mouFolder = getOrCreateMouFolder_();
   const logoFolder = getOrCreatePartnerLogoFolder_();
 
-  let adminPin = props.getProperty(APP_CONFIG.pinProperty);
-  if (!adminPin) {
-    adminPin = String(Math.floor(10000000 + Math.random() * 90000000));
-    props.setProperty(APP_CONFIG.pinProperty, adminPin);
-  }
+  const generatedPasswords = initializeAdminPasswords_(props);
 
   const info = {
     spreadsheetUrl: spreadsheet.getUrl(),
     spreadsheetId: spreadsheetId,
-    adminPin: adminPin,
+    generatedAdminPasswords: generatedPasswords,
     mouFolderUrl: mouFolder.getUrl(),
     logoFolderUrl: logoFolder.getUrl(),
-    message: 'Setup selesai. Sheet Partnerships, folder MOU, dan folder Logo Mitra sudah disiapkan. Simpan URL spreadsheet dan Admin PIN di tempat aman.'
+    message: 'Setup selesai. Data spreadsheet lama tetap dipertahankan. Password admin disimpan terpisah untuk Nazzar dan Silvi.'
   };
-  Logger.log('=== ATLAS TEAM WORKSPACE SETUP ===');
+  Logger.log('=== WORKING SPACE SETUP ===');
   Logger.log('Spreadsheet URL: ' + info.spreadsheetUrl);
-  Logger.log('Admin PIN: ' + info.adminPin);
+  Object.keys(generatedPasswords).forEach(actor => Logger.log('Password Admin ' + actor + ': ' + generatedPasswords[actor]));
+  if (!Object.keys(generatedPasswords).length) Logger.log('Password admin sudah pernah dibuat. Gunakan resetAdminPasswords() jika perlu membuat password baru.');
   Logger.log(info.message);
   return info;
 }
@@ -130,7 +130,12 @@ function doGet(e) {
   try {
     const action = String(params.action || 'list');
     if (action === 'health') {
-      return output_(callback, { ok: true, message: 'Atlas Team Workspace API is running.' });
+      return output_(callback, { ok: true, message: 'Working Space API is running.' });
+    }
+    if (action === 'auth') {
+      const actor = cleanText_(params.actor, 80);
+      const authenticated = isValidAdminPassword_(params.adminPassword, actor);
+      return output_(callback, { ok: true, authenticated: authenticated });
     }
     if (action !== 'list') {
       return output_(callback, { ok: false, message: 'Action tidak dikenal.' });
@@ -138,13 +143,13 @@ function doGet(e) {
     const orders = readObjects_(getSheet_(APP_CONFIG.ordersSheet), ORDER_HEADERS);
     const logs = readObjects_(getSheet_(APP_CONFIG.activitySheet), ACTIVITY_HEADERS);
     const allPartnerships = readObjects_(getSheet_(APP_CONFIG.partnershipsSheet), PARTNERSHIP_HEADERS);
-    const fullAccess = isValidAdminPin_(params.adminPin);
+    const fullAccess = isValidAdminPassword_(params.adminPassword, params.actor);
     const partnerships = fullAccess ? allPartnerships : allPartnerships.map(item => ({
       id: item.id, partnerName: item.partnerName, party1: item.party1, party2: item.party2,
       periodLabel: item.periodLabel, endDate: item.endDate, status: item.status, logoUrl: item.logoUrl
     }));
     const partnershipLogs = fullAccess ? readObjects_(getSheet_(APP_CONFIG.partnershipLogSheet), PARTNERSHIP_LOG_HEADERS) : [];
-    return output_(callback, { ok: true, orders: orders, logs: logs, partnerships: partnerships, partnershipLogs: partnershipLogs });
+    return output_(callback, { ok: true, authenticated: fullAccess, orders: orders, logs: logs, partnerships: partnerships, partnershipLogs: partnershipLogs });
   } catch (error) {
     return output_(callback, { ok: false, message: error.message || 'Terjadi kesalahan server.' });
   }
@@ -221,7 +226,8 @@ function createWorkOrder_(payload) {
     '',
     '',
     '',
-    ''
+    '',
+    cleanText_(payload.clientName, 150)
   ];
   sheet.appendRow(row);
   appendActivity_(id, requester, 'Work Order dibuat', '', 'submitted', 'Permintaan pekerjaan baru dikirim.');
@@ -229,15 +235,8 @@ function createWorkOrder_(payload) {
 }
 
 function transitionWorkOrder_(payload) {
-  const props = PropertiesService.getScriptProperties();
-  const savedPin = props.getProperty(APP_CONFIG.pinProperty);
-  const providedPin = String(payload.adminPin || '').trim();
-  if (!savedPin || !providedPin || providedPin !== savedPin) {
-    throw new Error('Admin PIN tidak sesuai.');
-  }
-
+  const actor = requireAdminPassword_(payload);
   const id = cleanText_(payload.id, 40);
-  const actor = cleanText_(payload.actor, 80);
   const nextStatus = cleanText_(payload.toStatus, 40);
   const note = cleanText_(payload.note, 1000);
   const outputUrl = cleanUrl_(payload.outputUrl);
@@ -296,22 +295,83 @@ function seedPartnerships_(sheet) {
   if (rows.length) sheet.getRange(2, 1, rows.length, PARTNERSHIP_HEADERS.length).setValues(rows);
 }
 
-function isValidAdminPin_(provided) {
-  const savedPin = PropertiesService.getScriptProperties().getProperty(APP_CONFIG.pinProperty);
-  return Boolean(savedPin && String(provided || '').trim() === savedPin);
+function adminPasswordPropertyForActor_(actor) {
+  const property = APP_CONFIG.adminPasswordProperties[actor];
+  if (!property) throw new Error('Akun pengelola tidak dikenal.');
+  return property;
 }
 
-function requireAdminPin_(payload) {
-  const savedPin = PropertiesService.getScriptProperties().getProperty(APP_CONFIG.pinProperty);
-  const providedPin = String(payload.adminPin || '').trim();
-  if (!savedPin || !providedPin || providedPin !== savedPin) throw new Error('Admin PIN tidak sesuai.');
+function adminPasswordHash_(password) {
+  const digest = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256,
+    String(password || '').trim(),
+    Utilities.Charset.UTF_8
+  );
+  return Utilities.base64Encode(digest);
+}
+
+function generateAdminPassword_() {
+  return Utilities.getUuid().replace(/-/g, '').slice(0, 8).toUpperCase();
+}
+
+function initializeAdminPasswords_(props) {
+  const generated = {};
+  const legacyPassword = props.getProperty('ADMIN_PIN') || '';
+  APP_CONFIG.members.forEach((actor, index) => {
+    const property = adminPasswordPropertyForActor_(actor);
+    if (!props.getProperty(property)) {
+      // Keep the former shared PIN for Nazzar only during migration; Silvi gets a new password.
+      const password = index === 0 && legacyPassword ? legacyPassword : generateAdminPassword_();
+      props.setProperty(property, adminPasswordHash_(password));
+      generated[actor] = password;
+    }
+  });
+  const nazzarHash = props.getProperty(adminPasswordPropertyForActor_(APP_CONFIG.members[0]));
+  const silviHash = props.getProperty(adminPasswordPropertyForActor_(APP_CONFIG.members[1]));
+  if (nazzarHash && silviHash && nazzarHash === silviHash) {
+    const replacementPassword = generateAdminPassword_();
+    props.setProperty(adminPasswordPropertyForActor_(APP_CONFIG.members[1]), adminPasswordHash_(replacementPassword));
+    generated[APP_CONFIG.members[1]] = replacementPassword;
+  }
+  if (legacyPassword) props.deleteProperty('ADMIN_PIN');
+  return generated;
+}
+
+/** Reset both individual admin passwords. Run manually only when credentials need rotating. */
+function resetAdminPasswords() {
+  const props = PropertiesService.getScriptProperties();
+  const passwords = {};
+  APP_CONFIG.members.forEach(actor => {
+    const password = generateAdminPassword_();
+    props.setProperty(adminPasswordPropertyForActor_(actor), adminPasswordHash_(password));
+    passwords[actor] = password;
+  });
+  props.deleteProperty('ADMIN_PIN');
+  Logger.log('=== PASSWORD ADMIN BARU ===');
+  Object.keys(passwords).forEach(actor => Logger.log('Password Admin ' + actor + ': ' + passwords[actor]));
+  Logger.log('Simpan password masing-masing secara terpisah. Nilai ini tidak dapat ditampilkan kembali.');
+  return passwords;
+}
+
+function isValidAdminPassword_(provided, actor) {
+  const normalizedActor = cleanText_(actor, 80);
+  if (APP_CONFIG.members.indexOf(normalizedActor) === -1) return false;
+  const property = adminPasswordPropertyForActor_(normalizedActor);
+  const savedHash = PropertiesService.getScriptProperties().getProperty(property);
+  const candidate = String(provided || '').trim();
+  return Boolean(savedHash && candidate && adminPasswordHash_(candidate) === savedHash);
+}
+
+function requireAdminPassword_(payload) {
   const actor = cleanText_(payload.actor, 80);
-  if (APP_CONFIG.members.indexOf(actor) === -1) throw new Error('Nama pengelola tidak dikenal.');
+  if (!isValidAdminPassword_(payload.adminPassword, actor)) {
+    throw new Error('Password admin tidak sesuai dengan akun yang dipilih.');
+  }
   return actor;
 }
 
 function savePartnership_(payload) {
-  const actor = requireAdminPin_(payload);
+  const actor = requireAdminPassword_(payload);
   const record = payload.record || {};
   const id = cleanText_(record.id, 40) || ('PRT-' + Utilities.getUuid().slice(0, 8).toUpperCase());
   const partnerName = cleanText_(record.partnerName, 150);
@@ -352,7 +412,7 @@ function savePartnership_(payload) {
 }
 
 function uploadMou_(payload) {
-  const actor = requireAdminPin_(payload);
+  const actor = requireAdminPassword_(payload);
   const partnershipId = cleanText_(payload.partnershipId, 40);
   const fileName = cleanText_(payload.fileName, 180);
   const mimeType = cleanText_(payload.mimeType, 120);
@@ -387,7 +447,7 @@ function uploadMou_(payload) {
 }
 
 function uploadPartnershipLogo_(payload) {
-  const actor = requireAdminPin_(payload);
+  const actor = requireAdminPassword_(payload);
   const partnershipId = cleanText_(payload.partnershipId, 40);
   const fileName = cleanText_(payload.fileName, 180);
   const mimeType = cleanText_(payload.mimeType, 120).toLowerCase();
@@ -410,7 +470,7 @@ function uploadPartnershipLogo_(payload) {
   const blob = Utilities.newBlob(bytes, mimeType, safeName);
   const folder = getOrCreatePartnerLogoFolder_();
   const file = folder.createFile(blob);
-  file.setDescription('Logo mitra ' + partnerName + ' — Atlas Team Workspace');
+  file.setDescription('Logo mitra ' + partnerName + ' — Working Space');
 
   // Logos are intended for display on the public-facing partnership directory.
   // MOU documents remain in a separate private folder and are never shared here.
@@ -551,6 +611,12 @@ function getSheet_(name) {
   const spreadsheet = SpreadsheetApp.openById(id);
   const sheet = spreadsheet.getSheetByName(name);
   if (!sheet) throw new Error('Sheet "' + name + '" tidak ditemukan. Jalankan setup() kembali.');
+  if (name === APP_CONFIG.ordersSheet) {
+    const clientHeaderCell = sheet.getRange(1, ORDER_HEADERS.length);
+    const currentClientHeader = String(clientHeaderCell.getValue() || '').trim();
+    if (!currentClientHeader) clientHeaderCell.setValue('clientName');
+    else if (currentClientHeader !== 'clientName') throw new Error('Kolom tambahan Work Orders tidak sesuai. Pastikan kolom terakhir bernama clientName.');
+  }
   return sheet;
 }
 
