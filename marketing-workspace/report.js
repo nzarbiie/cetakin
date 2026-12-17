@@ -32,43 +32,39 @@
     if(kind === 'month') from=to.slice(0,8)+'01';
     return {from,to};
   }
-  function scopeLabel(scope) {return scope === 'actor' ? 'Aktivitas admin (pelaku)' : 'Progress WO (PIC/penerima)';}
-  function scopeNote(scope) {
-    return scope === 'actor'
-      ? 'Mencakup perubahan WO oleh akun admin terpilih dan aktivitas kerja sama. Pengajuan WO publik tidak dihitung.'
-      : 'Mencakup pengajuan dan seluruh perubahan status WO yang ditujukan kepada PIC terpilih, termasuk perubahan oleh admin lain.';
+  function statusLabel(status) { return Object.prototype.hasOwnProperty.call(STATUS,status) ? STATUS[status] : String(status || 'Belum diketahui'); }
+  function scopeNote() {
+    return 'WO disaring berdasarkan tanggal masuk (WIB). Status adalah status terkini saat data disinkronkan, bukan riwayat perubahan.';
   }
-  function build({orders=[],logs=[],partnerships=[],partnershipLogs=[],member,from,to,scope='pic'}) {
+  function build({orders=[],member,from,to,syncedAt=''}) {
     if(!validDay(from)||!validDay(to)||from>to) throw new Error('Pilih rentang tanggal yang valid. Tanggal awal tidak boleh melebihi tanggal akhir.');
-    const orderMap=new Map(orders.map(o=>[String(o.id),o]));
-    const partnerMap=new Map(partnerships.map(p=>[String(p.id),p]));
-    const rows=[];
-    const inRange = timestamp => {const key=dateKey(timestamp);return key && key>=from && key<=to;};
-    for(const log of logs){
-      if(!inRange(log.timestamp)) continue;
-      const order=orderMap.get(String(log.workOrderId));
-      const created = !log.fromStatus && log.toStatus === 'submitted';
-      // Public submission actors are requester names, not authenticated admin accounts.
-      if(scope === 'actor' ? (log.actor !== member || created || !log.fromStatus) : (!order || order.assignee !== member)) continue;
-      rows.push({timestamp:log.timestamp, type:'WO',ref:String(log.workOrderId||'-'), title:order?.title||'Work Order',client:order?.clientName||'',actor:log.actor||'-',pic:order?.assignee||'-',action:log.action||'Status diperbarui', from:log.fromStatus||'',to:log.toStatus||'',note:log.note||''});
+    const unique=new Map();
+    for (const order of orders) {
+      if (!order || !order.id || order.assignee !== member) continue;
+      const day=dateKey(order.createdAt);
+      if (!day || day < from || day > to) continue;
+      const id=String(order.id);
+      const previous=unique.get(id);
+      const updated=Date.parse(order.updatedAt || order.createdAt);
+      const previousUpdated=previous ? Date.parse(previous.updatedAt || previous.createdAt) : -Infinity;
+      if (!previous || updated >= previousUpdated) unique.set(id,order);
     }
-    if(scope === 'actor') for(const log of partnershipLogs){
-      if(log.actor!==member||!inRange(log.timestamp)) continue;
-      const partner=partnerMap.get(String(log.partnershipId));
-      rows.push({timestamp:log.timestamp,type:'Relasi',ref:String(log.partnershipId||'-'),title:partner?.partnerName||'Kerja sama',client:'',actor:log.actor,pic:'',action:log.action||'Aktivitas kerja sama',from:'',to:'',note:log.detail||''});
-    }
-    rows.sort((a,b)=>new Date(a.timestamp)-new Date(b.timestamp));
-    return {member,from,to,scope,rows,summary:[
-      {label:'Total aktivitas',value:rows.length},
-      {label:'WO terkait (unik)',value:new Set(rows.filter(r=>r.type==='WO').map(r=>r.ref)).size},
-      {label:'Work Done (unik)',value:new Set(rows.filter(r=>r.type==='WO'&&r.to==='done').map(r=>r.ref)).size},
-      scope==='actor' ? {label:'Aktivitas relasi',value:rows.filter(r=>r.type==='Relasi').length}
-        : {label:'WO Masuk (unik)',value:new Set(rows.filter(r=>r.type==='WO'&&r.to==='submitted').map(r=>r.ref)).size}
-    ]};
-  }
-  function transitionText(row){
-    const from=STATUS[row.from]||row.from, to=STATUS[row.to]||row.to;
-    return from && to ? from+' -> '+to : (to||'-');
+    const rows=[...unique.values()].sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt) || String(a.id).localeCompare(String(b.id))).map((order,i)=>({
+      number:i+1, ref:String(order.id), createdAt:order.createdAt,
+      title:order.title || 'Work Order', status:order.status || '', statusLabel:statusLabel(order.status)
+    }));
+    const count=status=>rows.filter(r=>r.status===status).length;
+    const summary=[
+      {label:'Total WO',value:rows.length,key:'total'},
+      {label:'WO Masuk',value:count('submitted'),key:'submitted'},
+      {label:'On Progress',value:count('in_progress'),key:'in_progress'},
+      {label:'Menunggu Validasi',value:count('pending_validation'),key:'pending_validation'},
+      {label:'Perlu Revisi',value:count('revision'),key:'revision'},
+      {label:'Work Done',value:count('done'),key:'done'}
+    ];
+    const other=rows.filter(r=>!Object.prototype.hasOwnProperty.call(STATUS,r.status)).length;
+    if(other) summary.push({label:'Status lain',value:other,key:'other'});
+    return {member,from,to,rows,summary,syncedAt};
   }
   async function createPdf(report, generatedAt = new Date()){
     if(!root.PDFLib) throw new Error('Modul PDF belum termuat. Muat ulang halaman.');
@@ -76,7 +72,7 @@
     const doc=await PDFDocument.create();
     doc.setTitle('Laporan Progress - '+report.member);
     doc.setAuthor('Working Space');
-    doc.setSubject('Riwayat aktivitas '+periodText(report.from, report.to));
+    doc.setSubject('Daftar Work Order masuk '+periodText(report.from, report.to));
     const regular=await doc.embedFont(StandardFonts.Helvetica);
     const bold=await doc.embedFont(StandardFonts.HelveticaBold);
     const chars=new Set(regular.getCharacterSet());
@@ -84,10 +80,10 @@
     function clean(value){
       return Array.from(String(value??'').normalize('NFC').replace(/\r\n?/g,'\n').replace(/→/g,'->').replace(/✓/g,'OK').replace(/\t/g,' '), ch => ch==='\n'||chars.has(ch.codePointAt(0)) ? ch : '?').join('');
     }
-    const W=841.89,H=595.28,M=32, WIDTH=W-M*2;
+    const W=595.28,H=841.89,M=34, WIDTH=W-M*2;
     const ink=rgb(.09,.15,.24), navy=rgb(.07,.12,.21),muted=rgb(.33,.40,.49),line=rgb(.86,.89,.93),blue=rgb(.22,.42,.82),white=rgb(1,1,1), pale=rgb(.95,.97,.99);
     let page,y;
-    const cols=[91,184,131,180,WIDTH-91-184-131-180];
+    const cols=[30,90,WIDTH-30-90-135,135];
     function rect(x,top,w,h,fill,border){
       page.drawRectangle({x,y:H-top-h,width:w,height:h,color:fill,...(border?{borderColor:border,borderWidth:.6}:{})});
     }
@@ -112,66 +108,74 @@
       }
       return out.length?out:[''];
     }
+    const statusColors={
+      submitted: {fill:rgb(.92,.95,1),text:rgb(.20,.34,.64)},
+      in_progress:{fill:rgb(.99,.95,.88),text:rgb(.65,.36,.04)},
+      pending_validation:{fill:rgb(.95,.92,1),text:rgb(.37,.22,.63)},
+      revision:{fill:rgb(1,.91,.90),text:rgb(.65,.21,.23)},
+      done:{fill:rgb(.89,.97,.93),text:rgb(.08,.43,.28)},
+      other:{fill:pale,text:muted}
+    };
     function newPage(first){
       page=doc.addPage([W,H]);
-      rect(0,0,W,82,navy);
-      txt('WORKING SPACE',M,17,10,bold,rgb(.66,.78,1));
-      txt('Laporan Progress & Riwayat Aktivitas',M,33,23,bold,white);
-      txt(report.member,W-260,22,12,bold,white);
-      txt(periodText(report.from,report.to)+'  |  WIB',W-260,43,10,regular,white);
-      y=96;
-      txt(scopeLabel(report.scope),M,y,12,bold,blue);
-      y+=19;
+      rect(0,0,W,112,navy);
+      txt('WORKING SPACE',M,18,10,bold,rgb(.66,.78,1));
+      txt('Laporan Progress Work Order',M,35,23,bold,white);
+      txt(report.member,M,71,12,bold,white);
+      txt('Periode WO masuk: '+periodText(report.from,report.to)+' | WIB',M,88,10,regular,rgb(.80,.86,.95));
+      y=128;
       if(first){
-        const lines=wrap(scopeNote(report.scope),WIDTH,regular,10);
+        const lines=wrap(scopeNote(),WIDTH,regular,10);
         lines.forEach((s,i)=>txt(s,M,y+i*13,10,regular,muted));
         y+=lines.length*13+12;
-        const boxW=(WIDTH-30)/4;
+        const boxW=(WIDTH-16)/3;
         report.summary.forEach((s,i)=>{
-          const x=M+i*(boxW+10);
-          rect(x,y,boxW,52,pale,line);
-          txt(s.label,x+10,y+8,10,regular,muted);
-          txt(String(s.value),x+10,y+23,20,bold,ink);
+          const x=M+(i%3)*(boxW+8), top=y+Math.floor(i/3)*56;
+          const theme=statusColors[s.key]||{fill:pale,text:ink};
+          rect(x,top,boxW,48,theme.fill,line);
+          txt(s.label,x+10,top+8,9.5,regular,muted);
+          txt(String(s.value),x+10,top+22,19,bold,theme.text);
         });
-        y+=67;
-        txt('Riwayat aktivitas  |  Urutan dari terlama ke terbaru',M,y,11,bold);
-        y+=20;
+        y+=Math.ceil(report.summary.length/3)*56+6;
+        txt('Daftar Work Order',M,y,12,bold);
+        y+=21;
       }
       tableHeader();
     }
     function tableHeader(){
       rect(M,y,WIDTH,27,blue);
       let x=M;
-      ['Tanggal / waktu','Pekerjaan / relasi','Pelaku / PIC','Aktivitas / status','Catatan'].forEach((h,i)=>{txt(h,x+7,y+8,10,bold,white);x+=cols[i];});
+      ['No.','Tanggal masuk','Work Order / ID','Status terkini'].forEach((h,i)=>{txt(h,x+7,y+8,10,bold,white);x+=cols[i];});
       y+=27;
     }
-    const rowFont=9.5, leading=13, limit=H-46;
+    const rowFont=10, leading=13, limit=H-55;
     newPage(true);
     if(!report.rows.length){
       rect(M,y,WIDTH,45,pale,line);
-      txt('Tidak ada aktivitas tercatat pada periode ini.',M+10,y+15,11,regular,muted);
+      txt('Tidak ada Work Order pada rentang tanggal ini.',M+10,y+15,11,regular,muted);
     }
     for(let index=0;index<report.rows.length;index++){
       const r=report.rows[index];
       const cells=[
-        dateText(r.timestamp)+'\n'+timeLabel.format(new Date(r.timestamp)).replace('.',':')+' WIB',
-        [r.title,r.type+' / '+r.ref,r.client?'Klien: '+r.client:''].filter(Boolean).join('\n'),
-        ['Pelaku: '+r.actor,r.pic?'PIC: '+r.pic:''].filter(Boolean).join('\n'),
-        [r.action,r.to||r.from?transitionText(r):''].filter(Boolean).join('\n'),
-        r.note||'-'
-      ].map((v,i)=>wrap(v,cols[i]-14,regular,rowFont));
+        String(r.number),dateText(r.createdAt),
+        r.title+'\n'+r.ref,r.statusLabel
+      ].map((v,i)=>wrap(v,cols[i]-14,i===3?bold:regular,rowFont));
       let offset=0;
       const total=Math.max(...cells.map(c=>c.length));
       while(offset<total){
-        let remaining=Math.floor((limit-y-14)/leading);
-        if(remaining<1 || (offset===0 && total>remaining && total<=30)){newPage(false);remaining=Math.floor((limit-y-14)/leading);}
+        let remaining=Math.floor((limit-y-12)/leading);
+        if(remaining<1 || (offset===0 && total>remaining && total<=37)){newPage(false);remaining=Math.floor((limit-y-12)/leading);}
         const n=Math.min(remaining,total-offset);
-        const height=n*leading+14;
+        const height=n*leading+12;
         rect(M,y,WIDTH,height,index%2===0?white:pale,line);
         let x=M;
         cells.forEach((c,i)=>{
-          if(offset>0&&i===0&&offset>=c.length)txt('(lanjutan)',x+7,y+7,rowFont,regular,muted);
-          else c.slice(offset,offset+n).forEach((s,j)=>txt(s,x+7,y+7+j*leading,rowFont,i===0?bold:regular,ink));
+          if(i===3&&offset===0){
+            const theme=statusColors[r.status]||statusColors.other;
+            const blockHeight=Math.min(c.length,n)*leading+4;
+            rect(x+4,y+4,cols[i]-8,blockHeight,theme.fill);
+          }
+          c.slice(offset,offset+n).forEach((s,j)=>txt(s,x+7,y+6+j*leading,rowFont,i===3?bold:regular,i===3?(statusColors[r.status]||statusColors.other).text:ink));
           x+=cols[i];
         });
         y+=height;offset+=n;
@@ -181,11 +185,12 @@
     const pages=doc.getPages();
     for(let i=0;i<pages.length;i++){
       page=pages[i];
-      rect(M,H-36,WIDTH,1,line);
-      txt('Sumber: log Working Space  |  Dibuat: '+timestampText(generatedAt),M,H-29,8,regular,muted);
-      txt('Halaman '+(i+1)+' / '+pages.length,W-105,H-29,8,bold,muted);
+      rect(M,H-47,WIDTH,1,line);
+      txt('Sumber: Work Orders | Dibuat: '+timestampText(generatedAt),M,H-40,8,regular,muted);
+      txt('Data disinkronkan: '+timestampText(report.syncedAt || generatedAt),M,H-28,8,regular,muted);
+      txt('Halaman '+(i+1)+' / '+pages.length,W-105,H-28,8,bold,muted);
     }
     return doc.save();
   }
-  root.WorkspaceReport={dateKey,dateText,timestampText,periodText,preset,scopeLabel,scopeNote,build,transitionText,createPdf};
+  root.WorkspaceReport={dateKey,dateText,timestampText,periodText,preset,scopeNote,build,statusLabel,createPdf};
 })(typeof window!=='undefined'?window:globalThis);

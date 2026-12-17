@@ -41,7 +41,6 @@
     connected: false,
     reportAuth: false,
     reportMember: '',
-    reportScope: 'pic',
     reportRange: Report.preset('week'),
     reportSync: '',
     reportDownloading: false,
@@ -741,50 +740,73 @@
 
   function getReport() {
     return Report.build({
-      orders: state.orders, logs: state.logs, partnerships: state.partnerships,
-      partnershipLogs: state.partnershipLogs, member: state.reportMember || state.actor,
-      scope: state.reportScope, ...state.reportRange
+      orders: state.orders, member: state.reportMember || state.actor,
+      ...state.reportRange, syncedAt: state.reportSync
     });
+  }
+
+  // Read the controls at click time. Changing a date never rebuilds the form
+  // while the native calendar or a manually typed date is still being edited.
+  function applyReportFilters() {
+    const form = $('#report-filter-form');
+    if (!form) return false;
+    const feedback = $('#report-form-feedback');
+    const member = $('#report-member').value;
+    const from = $('#report-from').value;
+    const to = $('#report-to').value;
+    try {
+      if (!MEMBERS.some(m=>m.name===member)) throw new Error('Pilih admin / PIC.');
+      Report.build({orders:[],member,from,to});
+      state.reportMember = member;
+      state.reportRange = {from,to};
+      return true;
+    } catch(e) {
+      feedback.textContent = e.message;
+      feedback.classList.add('report-error');
+      return false;
+    }
   }
 
   function renderReports() {
     if (!state.adminMode) return `${renderSetupAlert()}<section class="panel report-gate">
       <div class="report-gate-icon" aria-hidden="true">▥</div>
-      <h2>Laporan khusus admin</h2><p>Masuk sebagai Nazzar atau Silvi untuk melihat riwayat progress dan mengunduh laporan PDF.</p>
+      <h2>Laporan khusus admin</h2><p>Masuk sebagai Nazzar atau Silvi untuk melihat daftar Work Order dan mengunduh laporan PDF.</p>
       <button class="button button-primary" data-action="admin-login">Masuk Admin</button>
     </section>`;
     if (!state.connected || !state.reportAuth) return `<section class="panel report-gate"><h2>Data belum terverifikasi</h2><p>Hubungkan ulang ke spreadsheet agar laporan menggunakan data terbaru.</p><button class="button button-primary" data-action="refresh-report" ${state.reportRefreshing?'disabled':''}>${state.reportRefreshing?'Memuat...':'Muat ulang data'}</button></section>`;
     const member = state.reportMember || state.actor;
-    const scope = state.reportScope;
     const {from,to} = state.reportRange;
-    let report, error = '';
-    try { report = getReport(); } catch (e) { error = e.message; }
-    const rows = report?.rows || [];
+    const report = getReport();
+    const rows = report.rows;
+    const busy = state.reportDownloading || state.reportRefreshing;
     const options = MEMBERS.map(m=>`<option value="${escapeHtml(m.name)}" ${m.name===member?'selected':''}>${escapeHtml(m.portfolioName||m.name)}</option>`).join('');
     return `<section class="panel report-filter-panel">
-      <div class="panel-header report-heading"><div><div class="panel-title">Rekap aktivitas per periode</div><div class="panel-subtitle">Pilih admin dan periode laporan. Data diambil dari log aktivitas spreadsheet.</div></div>
-      <button class="button button-quiet" data-action="refresh-report" ${state.reportRefreshing?'disabled':''}>${state.reportRefreshing?'<span class="inline-spinner"></span> Memuat...':'↻ Muat ulang data'}</button></div>
-      <div class="report-filter-body">
+      <div class="panel-header report-heading"><div><div class="panel-title">Atur periode laporan WO</div><div class="panel-subtitle">Pilih admin dan tentukan sendiri tanggal awal serta tanggal akhir WO masuk.</div></div>
+      <button class="button button-quiet" data-action="refresh-report" ${busy?'disabled':''}>${state.reportRefreshing?'<span class="inline-spinner"></span> Memuat...':'↻ Muat ulang data'}</button></div>
+      <form id="report-filter-form" class="report-filter-body" novalidate>
       <div class="report-filter-grid">
-        <div class="form-field"><label for="report-member">Admin / PIC</label><select id="report-member">${options}</select></div>
-        <div class="form-field"><label for="report-scope">Jenis laporan</label><select id="report-scope"><option value="pic" ${scope==='pic'?'selected':''}>Progress WO — PIC/penerima</option><option value="actor" ${scope==='actor'?'selected':''}>Aktivitas admin — pelaku</option></select></div>
-        <div class="form-field"><label for="report-from">Tanggal mulai</label><input type="date" id="report-from" value="${escapeHtml(from)}" required></div>
-        <div class="form-field"><label for="report-to">Tanggal akhir</label><input type="date" id="report-to" value="${escapeHtml(to)}" required></div>
+        <div class="form-field"><label for="report-member">Admin / PIC</label><select id="report-member" ${busy?'disabled':''}>${options}</select></div>
+        <div class="form-field report-date-field"><label for="report-from">Dari tanggal</label><input type="date" id="report-from" value="${escapeHtml(from)}" required ${busy?'disabled':''}></div>
+        <div class="form-field report-date-field"><label for="report-to">Sampai tanggal</label><input type="date" id="report-to" value="${escapeHtml(to)}" required ${busy?'disabled':''}></div>
       </div>
-      <div class="report-filter-bottom"><div class="report-presets" aria-label="Pilihan periode cepat">${[['day','Hari ini'],['week','7 hari terakhir'],['month','Bulan ini']].map(([key,label])=>{const p=Report.preset(key);const active=p.from===from&&p.to===to;return `<button class="report-preset ${active?'selected':''}" data-report-preset="${key}" aria-pressed="${active}">${label}</button>`;}).join('')}</div>
-      <button class="button button-primary report-download" data-action="download-report" ${error||state.reportDownloading||state.reportRefreshing?'disabled':''}>${state.reportDownloading?'<span class="inline-spinner"></span> Membuat PDF...':'↓ Download PDF'}</button></div>
-      <div class="report-hint">${escapeHtml(Report.scopeNote(scope))} Periode dihitung berdasarkan waktu aktivitas (WIB), termasuk kedua tanggal.</div>
-      ${error?`<div class="report-error" role="alert">${escapeHtml(error)}</div>`:''}
-      </div>
+      <div class="report-filter-bottom"><div class="report-presets" aria-label="Pilihan periode cepat">${[['day','Hari ini'],['week','7 hari terakhir'],['month','Bulan ini']].map(([key,label])=>{const p=Report.preset(key);const active=p.from===from&&p.to===to;return `<button type="button" class="report-preset ${active?'selected':''}" data-report-preset="${key}" aria-pressed="${active}" ${busy?'disabled':''}>${label}</button>`;}).join('')}</div>
+      <div class="report-actions">
+        <button type="submit" name="intent" value="preview" class="button button-quiet" ${busy?'disabled':''}>Tampilkan</button>
+        <button type="submit" name="intent" value="download" class="button button-primary report-download" ${busy?'disabled':''}>${state.reportDownloading?'<span class="inline-spinner"></span> Membuat PDF...':'↓ Download PDF'}</button>
+      </div></div>
+      <div class="report-hint">${escapeHtml(Report.scopeNote())} Kedua tanggal termasuk dalam periode.</div>
+      <div id="report-form-feedback" class="report-form-feedback" role="status" aria-live="polite"></div>
+      </form>
     </section>
-    ${report?`<section class="report-summary" aria-label="Ringkasan periode">${report.summary.map((item,i)=>`<div class="report-summary-card"><span>${escapeHtml(item.label)}</span><strong class="${i===2?'report-done':''}">${item.value}</strong></div>`).join('')}</section>
-    <section class="panel report-table-panel"><div class="panel-header report-heading"><div><div class="panel-title">Riwayat aktivitas · ${escapeHtml(member)}</div><div class="panel-subtitle">${escapeHtml(Report.periodText(from,to))} (WIB) · ${rows.length} aktivitas · urutan terlama ke terbaru</div></div><span class="report-sync">Sinkron: ${escapeHtml(Report.timestampText(state.reportSync))}</span></div>
-    ${rows.length?`<div class="report-table-scroll"><table class="report-table"><thead><tr><th scope="col">Tanggal / waktu</th><th scope="col">Pekerjaan / relasi</th><th scope="col">Pelaku / PIC</th><th scope="col">Aktivitas / status</th><th scope="col">Catatan</th></tr></thead><tbody>${rows.map(row=>`<tr><td class="report-date">${escapeHtml(Report.timestampText(row.timestamp))}</td><td><strong>${escapeHtml(row.title)}</strong><small>${escapeHtml(row.type)} · ${escapeHtml(row.ref)}</small>${row.client?`<small>Klien: ${escapeHtml(row.client)}</small>`:''}</td><td>${escapeHtml(row.actor)}${row.pic?`<small>PIC: ${escapeHtml(row.pic)}</small>`:''}</td><td><strong>${escapeHtml(row.action)}</strong>${row.from||row.to?`<div class="report-status-path">${row.from?statusPill(row.from)+' <span aria-hidden="true">→</span> ':''}${row.to?statusPill(row.to):''}</div>`:''}</td><td class="report-note">${escapeHtml(row.note||'—')}</td></tr>`).join('')}</tbody></table></div>`:`<div class="report-empty"><strong>Tidak ada aktivitas tercatat</strong><p>Silakan ubah admin, jenis laporan, atau rentang tanggal. PDF tetap dapat diunduh sebagai laporan nihil.</p></div>`}
-    <div class="report-table-foot">Laporan mencatat aktivitas yang tersimpan, bukan perkiraan persentase pekerjaan. Judul dan nama relasi menggunakan data terkini.</div></section>`:''}`;
+    <section class="report-summary" aria-label="Ringkasan periode">${report.summary.map(item=>`<div class="report-summary-card"><span>${escapeHtml(item.label)}</span><strong class="${item.key==='done'?'report-done':''}">${item.value}</strong></div>`).join('')}</section>
+    <section class="panel report-table-panel"><div class="panel-header report-heading"><div><div class="panel-title">Daftar Work Order · ${escapeHtml(member)}</div><div class="panel-subtitle">WO masuk ${escapeHtml(Report.periodText(from,to))} (WIB) · ${rows.length} WO</div></div><span class="report-sync">Sinkron: ${escapeHtml(Report.timestampText(state.reportSync))}</span></div>
+    ${rows.length?`<div class="report-table-scroll"><table class="report-table"><thead><tr><th scope="col">No.</th><th scope="col">Tanggal masuk</th><th scope="col">Work Order / ID</th><th scope="col">Status terkini</th></tr></thead><tbody>${rows.map(row=>`<tr><td>${row.number}</td><td class="report-date">${escapeHtml(Report.dateText(row.createdAt))}</td><td><strong>${escapeHtml(row.title)}</strong><small>${escapeHtml(row.ref)}</small></td><td>${STATUS[row.status]?statusPill(row.status):escapeHtml(row.statusLabel)}</td></tr>`).join('')}</tbody></table></div>`:`<div class="report-empty"><strong>Tidak ada Work Order dalam periode ini</strong><p>Silakan ganti admin atau rentang tanggal. PDF tetap dapat diunduh sebagai laporan nihil.</p></div>`}
+    <div class="report-table-foot">Setiap WO ditampilkan satu kali sesuai status terkini di spreadsheet.</div></section>`;
   }
 
   async function refreshReport() {
     if (!state.adminMode || state.reportRefreshing || state.reportDownloading) return;
+    if ($('#report-filter-form') && !applyReportFilters()) return;
     state.reportRefreshing = true;
     render();
     const ok = await loadData({quiet:true});
@@ -806,7 +828,7 @@
       const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
       const anchor=document.createElement('a');
       anchor.href=url;
-      anchor.download=`Laporan-${report.member.replace(/[^a-z0-9]+/gi,'-')}-${report.scope}-${report.from}_sd_${report.to}.pdf`;
+      anchor.download=`Laporan-WO-${report.member.replace(/[^a-z0-9]+/gi,'-')}-${report.from}_sd_${report.to}.pdf`;
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
@@ -1050,22 +1072,33 @@
       if (action === 'new-wo') openNewWoModal();
       if (action === 'admin-login') openAdminModal();
       if (action === 'new-partnership') openPartnershipModal();
-      if (action === 'download-report') downloadReport();
       if (action === 'refresh-report') refreshReport();
     }));
     $$('[data-edit-partnership]', content).forEach(button => button.addEventListener('click', () => openPartnershipModal(button.dataset.editPartnership)));
     $$('[data-upload-mou]', content).forEach(button => button.addEventListener('click', () => openMouUploadModal(button.dataset.uploadMou)));
     $$('[data-transition]', content).forEach(button => button.addEventListener('click', () => transitionOrder(button.dataset.id, button.dataset.transition)));
 
-    const reportMember = $('#report-member');
-    if (reportMember) reportMember.addEventListener('change', event => { state.reportMember = event.target.value; render(); });
-    const reportScope = $('#report-scope');
-    if (reportScope) reportScope.addEventListener('change', event => { state.reportScope = event.target.value; render(); });
-    ['from', 'to'].forEach(key => {
-      const field = $('#report-' + key);
-      if (field) field.addEventListener('change', event => { state.reportRange[key] = event.target.value; render(); });
-    });
-    $$('[data-report-preset]', content).forEach(button => button.addEventListener('click', () => { state.reportRange = Report.preset(button.dataset.reportPreset); render(); }));
+    const reportForm = $('#report-filter-form');
+    if (reportForm) {
+      reportForm.addEventListener('input', () => {
+        const feedback = $('#report-form-feedback');
+        feedback.classList.remove('report-error');
+        feedback.textContent = 'Klik Tampilkan untuk memperbarui preview, atau langsung Download PDF dengan pilihan ini.';
+        $$('[data-report-preset]', content).forEach(button => {button.classList.remove('selected');button.setAttribute('aria-pressed','false');});
+      });
+      reportForm.addEventListener('submit', event => {
+        event.preventDefault();
+        if (state.reportDownloading || state.reportRefreshing || !applyReportFilters()) return;
+        if (event.submitter?.value === 'download') downloadReport();
+        else render();
+      });
+      $$('[data-report-preset]', content).forEach(button => button.addEventListener('click', () => {
+        const period=Report.preset(button.dataset.reportPreset);
+        $('#report-from').value=period.from;
+        $('#report-to').value=period.to;
+        if (applyReportFilters()) render();
+      }));
+    }
     const search = $('#order-search');
     if (search) search.addEventListener('input', event => { state.search = event.target.value; const pos = event.target.selectionStart; render(); const next = $('#order-search'); next.focus(); next.setSelectionRange(pos, pos); });
     const statusFilter = $('#status-filter');
