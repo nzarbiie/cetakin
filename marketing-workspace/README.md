@@ -1,4 +1,27 @@
-# Working Space v1.7 — Career Dashboard Upgrade
+# Working Space v1.9 — Progress Report
+
+## Pembaruan v1.9 (frontend saja)
+
+- Menu **Laporan Progress** tersedia setelah masuk sebagai admin. Pilih Nazzar Arobbi atau Silvi Qotrun Nada.
+- **Progress WO (PIC/penerima)**: seluruh pengajuan WO dan perubahan status dalam periode untuk WO yang ditugaskan kepada PIC terpilih, walaupun perubahan status dilakukan admin lain.
+- **Aktivitas admin (pelaku)**: perubahan status WO yang dilakukan akun admin terpilih dan kegiatan kerja sama yang tercatat di Partnership Log. Pengajuan WO publik tidak dianggap sebagai tindakan admin.
+- Gunakan tanggal mulai dan akhir, atau preset Hari ini, 7 hari terakhir, dan Bulan ini (hingga hari ini). Kedua tanggal termasuk dalam periode dan seluruh waktu ditampilkan dalam WIB (Asia/Jakarta).
+- Laporan berisi jumlah aktivitas, WO unik, Work Done unik, serta WO Masuk unik atau jumlah aktivitas relasi sesuai jenis laporan. Tabel berisi tanggal/waktu, judul/ID WO atau relasi, pelaku/PIC, tindakan, perubahan status, dan catatan. Satu WO bisa memiliki lebih dari satu aktivitas.
+- Tombol **Muat ulang data** memperbarui rekap dari spreadsheet. **Download PDF** mengunduh PDF A4 horizontal langsung dari data yang sedang ditampilkan; laporan nihil dapat diunduh. PDF memiliki nomor halaman otomatis. Karakter di luar cakupan font Latin dapat muncul sebagai tanda tanya.
+- Laporan hanya mencakup log yang tersimpan pada tanggal aktivitas, bukan status terkini atau persentase progres setiap proyek. Judul pekerjaan, PIC dan nama relasi merujuk pada data terkini.
+
+### Instalasi dari versi 1.8
+
+1. Ekstrak ZIP ini dan unggah **seluruh isi folder marketing-workspace** ke root repository GitHub Pages, termasuk folder assets/vendor, file report.js, index.html, app.js, dan styles.css.
+2. Pertahankan config.js jika pernah mengubah URL Apps Script atau CV di repository dibanding versi ZIP.
+3. Tidak perlu mengubah Code.gs, deploy ulang Apps Script, menjalankan setup(), mengganti password, atau membuat spreadsheet baru jika backend v1.8 sudah berfungsi. File Code.gs dan config.js bawaan v1.8 tidak diubah.
+4. Tunggu GitHub Pages selesai dipublikasikan, kemudian hard reload (Ctrl + Shift + R). Masuk admin dan buka menu Laporan Progress.
+
+Data dan izin backend yang sudah ada tetap digunakan; pembaruan ini tidak mengubah endpoint publik. Menu dan ekspor laporan dibatasi mode admin di antarmuka, sedangkan log WO yang sebelumnya publik tetap publik sesuai konfigurasi lama.
+
+---
+
+## Dokumentasi versi sebelumnya (v1.7)
 
 Ruang kerja untuk mencatat seluruh pekerjaan, Work Order, progress dan validasi, portofolio, klien, serta kolaborasi — baik pekerjaan internal maupun freelance.
 

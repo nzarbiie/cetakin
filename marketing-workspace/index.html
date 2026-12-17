@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#111827">
   <meta name="description" content="Working Space — ruang kerja untuk mengelola proyek, Work Order, portofolio, klien, dan kolaborasi.">
   <title>Working Space — Work Management</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=1.9">
 </head>
 <body>
   <div class="app-shell">
@@ -26,6 +26,7 @@
         <button class="nav-item" data-page="portfolio-nazzar"><span class="nav-icon">▧</span><span>Nazzar Arobbi</span></button>
         <button class="nav-item" data-page="portfolio-silvi"><span class="nav-icon">▧</span><span>Silvi Qotrun Nada</span></button>
         <button class="nav-item" data-page="timeline"><span class="nav-icon">◷</span><span>Timeline</span></button>
+        <button class="nav-item" data-page="reports"><span class="nav-icon">▥</span><span>Laporan Progress</span></button>
         <button class="nav-item" data-page="partnerships"><span class="nav-icon">⇄</span><span>Klien &amp; Kerja Sama</span><span class="nav-count" id="nav-partner-count">28</span></button>
       </nav>
 
@@ -85,6 +86,8 @@
   <div class="toast-region" id="toast-region" aria-live="polite"></div>
 
   <script src="config.js"></script>
-  <script src="app.js"></script>
+  <script src="assets/vendor/pdf-lib.js"></script>
+  <script src="report.js?v=1.9"></script>
+  <script src="app.js?v=1.9"></script>
 </body>
 </html>

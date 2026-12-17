@@ -2,6 +2,7 @@
   'use strict';
 
   const CONFIG = window.APP_CONFIG || {};
+  const Report = window.WorkspaceReport;
   const API_URL = String(CONFIG.API_URL || '').trim();
   const MEMBERS = CONFIG.MEMBERS || [
     { name: 'Nazzar Arobbi', portfolioName: 'Nazzar Arobbi', portfolioKey: 'nazzar', cvUrl: '', short: 'Nazzar', initials: 'N', tone: 'blue', photo: 'assets/nazzar.webp', role: 'Pengembang Teknologi Pembelajaran (PTP) · Marketing · Information Technology (IT)' },
@@ -37,7 +38,14 @@
     adminMode: sessionStorage.getItem('mw_admin_mode') === 'true' && Boolean(sessionStorage.getItem('mw_admin_password')),
     transitioning: {},
     loading: true,
-    connected: false
+    connected: false,
+    reportAuth: false,
+    reportMember: '',
+    reportScope: 'pic',
+    reportRange: Report.preset('week'),
+    reportSync: '',
+    reportDownloading: false,
+    reportRefreshing: false
   };
 
   const $ = (selector, root = document) => root.querySelector(selector);
@@ -163,6 +171,7 @@
     if (!isConfigured()) {
       state.loading = false;
       state.connected = false;
+      state.reportAuth = false;
       setConnection('Belum terhubung', 'error');
       render();
       return false;
@@ -179,6 +188,8 @@
         sessionStorage.removeItem('mw_admin_password');
         sessionStorage.removeItem('mw_admin_mode');
       }
+      state.reportAuth = state.adminMode && result.authenticated === true;
+      state.reportSync = new Date().toISOString();
       state.orders = Array.isArray(result.orders) ? result.orders : [];
       state.logs = Array.isArray(result.logs) ? result.logs : [];
       state.partnerships = Array.isArray(result.partnerships) ? result.partnerships : [];
@@ -191,6 +202,7 @@
     } catch (error) {
       state.loading = false;
       state.connected = false;
+      state.reportAuth = false;
       setConnection('Koneksi bermasalah', 'error');
       render();
       if (!quiet) toast(error.message || 'Gagal memuat data.', 'error');
@@ -368,6 +380,7 @@
           throw new Error(result?.message || 'Password tidak sesuai dengan akun yang dipilih.');
         }
         state.actor = actor;
+        state.reportMember = actor;
         state.adminPassword = adminPassword;
         state.adminMode = true;
         sessionStorage.setItem('mw_actor', state.actor);
@@ -389,6 +402,8 @@
   function logoutAdmin() {
     state.adminPassword = '';
     state.adminMode = false;
+    state.reportAuth = false;
+    state.reportMember = '';
     state.partnerships = state.partnerships.map(item => ({ id: item.id, partnerName: item.partnerName, party1: item.party1, party2: item.party2, periodLabel: item.periodLabel, endDate: item.endDate, status: item.status }));
     state.partnershipLogs = [];
     sessionStorage.removeItem('mw_admin_password');
@@ -724,6 +739,87 @@
     return `${renderSetupAlert()}<section class="panel"><div class="panel-header"><div><div class="panel-title">Activity Timeline</div><div class="panel-subtitle">Riwayat pengajuan, pengerjaan, revisi, dan validasi.</div></div><span class="status-pill status-submitted">${logs.length} aktivitas</span></div><div class="timeline-list">${logs.length ? logs.map(timelineItem).join('') : emptyState('Belum ada aktivitas', 'Setiap perubahan status WO akan tercatat otomatis di timeline.')}</div></section>`;
   }
 
+  function getReport() {
+    return Report.build({
+      orders: state.orders, logs: state.logs, partnerships: state.partnerships,
+      partnershipLogs: state.partnershipLogs, member: state.reportMember || state.actor,
+      scope: state.reportScope, ...state.reportRange
+    });
+  }
+
+  function renderReports() {
+    if (!state.adminMode) return `${renderSetupAlert()}<section class="panel report-gate">
+      <div class="report-gate-icon" aria-hidden="true">▥</div>
+      <h2>Laporan khusus admin</h2><p>Masuk sebagai Nazzar atau Silvi untuk melihat riwayat progress dan mengunduh laporan PDF.</p>
+      <button class="button button-primary" data-action="admin-login">Masuk Admin</button>
+    </section>`;
+    if (!state.connected || !state.reportAuth) return `<section class="panel report-gate"><h2>Data belum terverifikasi</h2><p>Hubungkan ulang ke spreadsheet agar laporan menggunakan data terbaru.</p><button class="button button-primary" data-action="refresh-report" ${state.reportRefreshing?'disabled':''}>${state.reportRefreshing?'Memuat...':'Muat ulang data'}</button></section>`;
+    const member = state.reportMember || state.actor;
+    const scope = state.reportScope;
+    const {from,to} = state.reportRange;
+    let report, error = '';
+    try { report = getReport(); } catch (e) { error = e.message; }
+    const rows = report?.rows || [];
+    const options = MEMBERS.map(m=>`<option value="${escapeHtml(m.name)}" ${m.name===member?'selected':''}>${escapeHtml(m.portfolioName||m.name)}</option>`).join('');
+    return `<section class="panel report-filter-panel">
+      <div class="panel-header report-heading"><div><div class="panel-title">Rekap aktivitas per periode</div><div class="panel-subtitle">Pilih admin dan periode laporan. Data diambil dari log aktivitas spreadsheet.</div></div>
+      <button class="button button-quiet" data-action="refresh-report" ${state.reportRefreshing?'disabled':''}>${state.reportRefreshing?'<span class="inline-spinner"></span> Memuat...':'↻ Muat ulang data'}</button></div>
+      <div class="report-filter-body">
+      <div class="report-filter-grid">
+        <div class="form-field"><label for="report-member">Admin / PIC</label><select id="report-member">${options}</select></div>
+        <div class="form-field"><label for="report-scope">Jenis laporan</label><select id="report-scope"><option value="pic" ${scope==='pic'?'selected':''}>Progress WO — PIC/penerima</option><option value="actor" ${scope==='actor'?'selected':''}>Aktivitas admin — pelaku</option></select></div>
+        <div class="form-field"><label for="report-from">Tanggal mulai</label><input type="date" id="report-from" value="${escapeHtml(from)}" required></div>
+        <div class="form-field"><label for="report-to">Tanggal akhir</label><input type="date" id="report-to" value="${escapeHtml(to)}" required></div>
+      </div>
+      <div class="report-filter-bottom"><div class="report-presets" aria-label="Pilihan periode cepat">${[['day','Hari ini'],['week','7 hari terakhir'],['month','Bulan ini']].map(([key,label])=>{const p=Report.preset(key);const active=p.from===from&&p.to===to;return `<button class="report-preset ${active?'selected':''}" data-report-preset="${key}" aria-pressed="${active}">${label}</button>`;}).join('')}</div>
+      <button class="button button-primary report-download" data-action="download-report" ${error||state.reportDownloading||state.reportRefreshing?'disabled':''}>${state.reportDownloading?'<span class="inline-spinner"></span> Membuat PDF...':'↓ Download PDF'}</button></div>
+      <div class="report-hint">${escapeHtml(Report.scopeNote(scope))} Periode dihitung berdasarkan waktu aktivitas (WIB), termasuk kedua tanggal.</div>
+      ${error?`<div class="report-error" role="alert">${escapeHtml(error)}</div>`:''}
+      </div>
+    </section>
+    ${report?`<section class="report-summary" aria-label="Ringkasan periode">${report.summary.map((item,i)=>`<div class="report-summary-card"><span>${escapeHtml(item.label)}</span><strong class="${i===2?'report-done':''}">${item.value}</strong></div>`).join('')}</section>
+    <section class="panel report-table-panel"><div class="panel-header report-heading"><div><div class="panel-title">Riwayat aktivitas · ${escapeHtml(member)}</div><div class="panel-subtitle">${escapeHtml(Report.periodText(from,to))} (WIB) · ${rows.length} aktivitas · urutan terlama ke terbaru</div></div><span class="report-sync">Sinkron: ${escapeHtml(Report.timestampText(state.reportSync))}</span></div>
+    ${rows.length?`<div class="report-table-scroll"><table class="report-table"><thead><tr><th scope="col">Tanggal / waktu</th><th scope="col">Pekerjaan / relasi</th><th scope="col">Pelaku / PIC</th><th scope="col">Aktivitas / status</th><th scope="col">Catatan</th></tr></thead><tbody>${rows.map(row=>`<tr><td class="report-date">${escapeHtml(Report.timestampText(row.timestamp))}</td><td><strong>${escapeHtml(row.title)}</strong><small>${escapeHtml(row.type)} · ${escapeHtml(row.ref)}</small>${row.client?`<small>Klien: ${escapeHtml(row.client)}</small>`:''}</td><td>${escapeHtml(row.actor)}${row.pic?`<small>PIC: ${escapeHtml(row.pic)}</small>`:''}</td><td><strong>${escapeHtml(row.action)}</strong>${row.from||row.to?`<div class="report-status-path">${row.from?statusPill(row.from)+' <span aria-hidden="true">→</span> ':''}${row.to?statusPill(row.to):''}</div>`:''}</td><td class="report-note">${escapeHtml(row.note||'—')}</td></tr>`).join('')}</tbody></table></div>`:`<div class="report-empty"><strong>Tidak ada aktivitas tercatat</strong><p>Silakan ubah admin, jenis laporan, atau rentang tanggal. PDF tetap dapat diunduh sebagai laporan nihil.</p></div>`}
+    <div class="report-table-foot">Laporan mencatat aktivitas yang tersimpan, bukan perkiraan persentase pekerjaan. Judul dan nama relasi menggunakan data terkini.</div></section>`:''}`;
+  }
+
+  async function refreshReport() {
+    if (!state.adminMode || state.reportRefreshing || state.reportDownloading) return;
+    state.reportRefreshing = true;
+    render();
+    const ok = await loadData({quiet:true});
+    state.reportRefreshing = false;
+    render();
+    toast(ok && state.reportAuth ? 'Data laporan diperbarui.' : 'Data laporan belum dapat diverifikasi.', ok && state.reportAuth ? 'success' : 'error');
+  }
+
+  async function downloadReport() {
+    if (!state.adminMode || !state.reportAuth || !state.connected || state.reportDownloading || state.reportRefreshing) return;
+    let report;
+    try { report=getReport(); } catch(e) { toast(e.message,'error'); return; }
+    state.reportDownloading=true;
+    const actorAtStart=state.actor;
+    render();
+    try {
+      const bytes=await Report.createPdf(report);
+      if(!state.adminMode || !state.reportAuth || state.actor!==actorAtStart) return;
+      const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+      const anchor=document.createElement('a');
+      anchor.href=url;
+      anchor.download=`Laporan-${report.member.replace(/[^a-z0-9]+/gi,'-')}-${report.scope}-${report.from}_sd_${report.to}.pdf`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+      toast('Laporan PDF siap diunduh.','success');
+    } catch(e) {
+      toast(e.message || 'Gagal membuat laporan PDF.','error');
+    } finally {
+      state.reportDownloading=false;
+      render();
+    }
+  }
+
   function partnershipStatusPill(status) {
     const map = {
       'Aktif': 'active',
@@ -915,6 +1011,7 @@
       'portfolio-nazzar': ['PERSONAL PORTFOLIO', 'Nazzar Arobbi'],
       'portfolio-silvi': ['PERSONAL PORTFOLIO', 'Silvi Qotrun Nada'],
       timeline: ['ACTIVITY HISTORY', 'Setiap progress punya ceritanya.'],
+      reports: ['PROGRESS REPORT', 'Laporan progress pekerjaan.'],
       partnerships: ['CLIENTS & PARTNERSHIPS', 'Klien dan kolaborasi, tercatat rapi.']
     };
     const [eyebrow, title] = titles[state.page] || titles.overview;
@@ -939,6 +1036,7 @@
       'portfolio-nazzar': () => renderPortfolio('nazzar'),
       'portfolio-silvi': () => renderPortfolio('silvi'),
       timeline: renderTimeline,
+      reports: renderReports,
       partnerships: renderPartnerships
     };
     content.innerHTML = `<div class="page-enter">${(pages[state.page] || renderOverview)()}</div>`;
@@ -952,11 +1050,22 @@
       if (action === 'new-wo') openNewWoModal();
       if (action === 'admin-login') openAdminModal();
       if (action === 'new-partnership') openPartnershipModal();
+      if (action === 'download-report') downloadReport();
+      if (action === 'refresh-report') refreshReport();
     }));
     $$('[data-edit-partnership]', content).forEach(button => button.addEventListener('click', () => openPartnershipModal(button.dataset.editPartnership)));
     $$('[data-upload-mou]', content).forEach(button => button.addEventListener('click', () => openMouUploadModal(button.dataset.uploadMou)));
     $$('[data-transition]', content).forEach(button => button.addEventListener('click', () => transitionOrder(button.dataset.id, button.dataset.transition)));
 
+    const reportMember = $('#report-member');
+    if (reportMember) reportMember.addEventListener('change', event => { state.reportMember = event.target.value; render(); });
+    const reportScope = $('#report-scope');
+    if (reportScope) reportScope.addEventListener('change', event => { state.reportScope = event.target.value; render(); });
+    ['from', 'to'].forEach(key => {
+      const field = $('#report-' + key);
+      if (field) field.addEventListener('change', event => { state.reportRange[key] = event.target.value; render(); });
+    });
+    $$('[data-report-preset]', content).forEach(button => button.addEventListener('click', () => { state.reportRange = Report.preset(button.dataset.reportPreset); render(); }));
     const search = $('#order-search');
     if (search) search.addEventListener('input', event => { state.search = event.target.value; const pos = event.target.selectionStart; render(); const next = $('#order-search'); next.focus(); next.setSelectionRange(pos, pos); });
     const statusFilter = $('#status-filter');
@@ -970,7 +1079,7 @@
   }
 
   function navigate(page) {
-    if (!['overview', 'orders', 'portfolio-nazzar', 'portfolio-silvi', 'timeline', 'partnerships'].includes(page)) return;
+    if (!['overview', 'orders', 'portfolio-nazzar', 'portfolio-silvi', 'timeline', 'reports', 'partnerships'].includes(page)) return;
     state.page = page;
     $('#sidebar').classList.remove('open');
     render();
